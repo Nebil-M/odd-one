@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Odd One maskable app icon">
+  <rect width="512" height="512" fill="#12213a"/>
+  <g transform="translate(64 64) scale(.75)">
+    <g fill="#f8f4e8">
+      <circle cx="148" cy="148" r="34"/>
+      <circle cx="256" cy="148" r="34"/>
+      <circle cx="364" cy="148" r="34"/>
+      <circle cx="148" cy="256" r="34"/>
+      <circle cx="256" cy="256" r="34"/>
+      <circle cx="364" cy="256" r="34"/>
+      <circle cx="148" cy="364" r="34"/>
+      <circle cx="256" cy="364" r="34"/>
+    </g>
+    <path d="M364 317 411 364 364 411 317 364Z" fill="#ff6f61"/>
+    <circle cx="364" cy="364" r="13" fill="#d7f05a"/>
+  </g>
+</svg>

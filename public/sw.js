@@ -1,0 +1,97 @@
+const CACHE_PREFIX = 'odd-one-';
+const CACHE_NAME = `${CACHE_PREFIX}v3`;
+const CORE_URLS = [
+  '/',
+  '/offline.html',
+  '/manifest.webmanifest',
+  '/icon-180.png',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/icon-maskable-512.png',
+  '/icon.svg',
+  '/icon-maskable.svg',
+];
+
+async function cacheCurrentShell() {
+  const cache = await caches.open(CACHE_NAME);
+  const shellResponse = await fetch(new Request('/', { cache: 'reload' }));
+  if (!shellResponse.ok) throw new Error('Failed to precache app shell');
+
+  const html = await shellResponse.clone().text();
+  const assetUrls = [...html.matchAll(/(?:src|href)=["'](\/assets\/[^"'#?]+(?:\?[^"']*)?)["']/g)]
+    .map((match) => match[1]);
+  // Never install a cache that looks ready while its compiled app is missing.
+  if (!assetUrls.some((url) => url.endsWith('.js')) || !assetUrls.some((url) => url.endsWith('.css'))) {
+    throw new Error('App shell is missing essential assets');
+  }
+
+  await Promise.all([...new Set([...CORE_URLS.slice(1), ...assetUrls])].map(async (url) => {
+    const response = await fetch(new Request(url, { cache: 'reload' }));
+    if (!response.ok) throw new Error(`Failed to precache ${url}`);
+    await cache.put(url, response);
+  }));
+
+  // Publish the entry point only after every essential asset is cached.
+  await cache.put('/', shellResponse);
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(cacheCurrentShell().then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys
+        .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+        .map((key) => caches.delete(key))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+async function networkFirstNavigation(request) {
+  const cache = await caches.open(CACHE_NAME);
+
+  try {
+    const response = await fetch(request);
+    if (response.ok) await cache.put(request, response.clone());
+    return response;
+  } catch {
+    return (await cache.match(request))
+      || (await cache.match('/'))
+      || (await cache.match('/offline.html'));
+  }
+}
+
+async function cacheFirstAsset(request) {
+  // Vite's static assets can be sent with `Vary: Origin`. Install-time
+  // precaching uses a different request mode than browser script/style loads,
+  // so a normal CacheStorage lookup misses despite the URL being cached.
+  // These requests are restricted below to same-origin static asset URLs.
+  const cached = await caches.match(request.url, { ignoreVary: true });
+  if (cached) return cached;
+
+  const response = await fetch(request);
+  if (response.ok) {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(request, response.clone());
+  }
+  return response;
+}
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (request.mode === 'navigate') {
+    event.respondWith(networkFirstNavigation(request));
+    return;
+  }
+
+  if (url.pathname.startsWith('/assets/') || CORE_URLS.includes(url.pathname)) {
+    event.respondWith(cacheFirstAsset(request));
+  }
+});

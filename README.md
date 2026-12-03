@@ -1,0 +1,61 @@
+# Odd One
+
+Odd One is a small, mobile-first trivia game about finding a valid answer that most people would not think of first. It is inspired by rarity-based trivia, with its own prompt set, scoring model, and visual identity.
+
+## How the game works
+
+Choose a mode and one or more topics, then answer each prompt with the least obvious valid response you can think of. The game accepts curated answers and aliases for six categories: geography, science, nature, history, culture, and language. Give your topic selection a name and save it as a reusable focus. You can save up to 12 named focuses in your browser.
+
+Each accepted answer has a handcrafted rarity estimate from 1–100. Lower rarity means the answer is intended to be harder or less commonly recalled. That estimate feeds a 0–100 game score. These values are editorial game data, not live survey results, search statistics, or measurements of what players are currently submitting.
+
+Daily mode uses the Eastern calendar date to produce a stable daily set. Focus mode uses the selected categories, and Free mode is for open-ended replay.
+
+## Install and offline play
+
+Odd One is a Progressive Web App. On supported desktop browsers such as Chrome or Edge, open the deployed site and use the browser’s **Install app** action. On mobile, use the browser share/menu action and choose **Add to Home Screen** when available.
+
+The service worker is registered only in production builds. After the first successful production visit finishes caching the current shell and assets, the installed app can reopen without a network connection. Navigation uses the network when available and falls back to the cached game or a small offline page. When the service-worker cache version changes, its activation clears older Odd One caches; update `CACHE_NAME` in `public/sw.js` when shipping a new cache generation.
+
+## Persistence and privacy scope
+
+Odd One has no account system, backend, or cloud sync. Any progress, preferences, or game state that the UI persists is confined to that browser profile on that device. Browser site-data controls can remove it. The PWA cache is also local to the browser and exists only to support loading and offline play.
+
+Because the rarity values are bundled curated estimates, the app does not need a network request to fetch live popularity data and does not imply that a score is globally ranked against other players.
+
+## Local development
+
+Requires a current Node.js release and npm.
+
+```bash
+npm install
+npm run dev
+```
+
+Useful checks:
+
+```bash
+npm test
+npm run build
+npm run test:e2e
+npm run test:pwa
+npm run preview
+```
+
+`npm run dev` intentionally does not register the service worker, which avoids a development cache hiding source changes. `npm run test:e2e` tests desktop and mobile-sized Chrome interactions. `npm run test:pwa` builds and tests a production service worker, including disabling the network after caching and successfully answering a prompt while offline. These browser tests require Chrome installed locally, or Playwright Chromium in CI.
+
+## Current limitations
+
+- The answer and rarity dataset is deliberately finite and editorial; a plausible answer outside the curated list may not be recognized.
+- Rarity is a game-design estimate and is not recalculated from player submissions.
+- There is no cross-device history, login, leaderboard, multiplayer session, or online synchronization.
+- Offline play requires at least one successful production visit first. A browser may evict site storage under device pressure.
+
+## Acceptance checklist
+
+- [ ] `npm test` passes.
+- [ ] `npm run build` completes with strict TypeScript checks.
+- [ ] A production load exposes `/manifest.webmanifest`, the Odd One icon, and an installable standalone app on a supporting browser.
+- [ ] After one successful production visit, disabling the network and reloading `/` still opens the cached game shell or the branded offline fallback.
+- [ ] A new service-worker cache version removes older `odd-one-*` caches on activation.
+- [ ] Curated rarity estimates are described as handcrafted game data anywhere scoring provenance is explained.
+- [ ] No UI claims account sync, cloud persistence, live rarity, or a global leaderboard unless those systems are actually added later.
