@@ -12,7 +12,7 @@ Daily mode uses the Eastern calendar date to produce a stable daily set. Focus m
 
 ## Install and offline play
 
-Odd One is a Progressive Web App. On supported desktop browsers such as Chrome or Edge, open the deployed site and use the browser’s **Install app** action. On mobile, use the browser share/menu action and choose **Add to Home Screen** when available.
+Odd One is a Progressive Web App. Production builds publish to **https://nebil-m.github.io/odd-one/** through GitHub Pages after a push to `main`. On desktop Chrome or Edge, open the deployed site and use the browser’s **Install app** action. On an iPhone, open the HTTPS link in Safari, tap **Share → Add to Home Screen**. On Android, use the browser menu's **Install app** or **Add to Home Screen** action.
 
 The service worker is registered only in production builds. After the first successful production visit finishes caching the current shell and assets, the installed app can reopen without a network connection. Navigation uses the network when available and falls back to the cached game or a small offline page. When the service-worker cache version changes, its activation clears older Odd One caches; update `CACHE_NAME` in `public/sw.js` when shipping a new cache generation.
 
@@ -36,12 +36,14 @@ Useful checks:
 ```bash
 npm test
 npm run build
+npm run build:pages
 npm run test:e2e
 npm run test:pwa
+npm run test:pwa:pages
 npm run preview
 ```
 
-`npm run dev` intentionally does not register the service worker, which avoids a development cache hiding source changes. `npm run test:e2e` tests desktop and mobile-sized Chrome interactions. `npm run test:pwa` builds and tests a production service worker, including disabling the network after caching and successfully answering a prompt while offline. These browser tests require Chrome installed locally, or Playwright Chromium in CI.
+`npm run dev` intentionally does not register the service worker, which avoids a development cache hiding source changes. `npm run test:e2e` tests desktop and mobile-sized Chrome interactions. `npm run test:pwa` builds and tests a production service worker at `/`, including disabling the network after caching and successfully answering a prompt while offline. `npm run test:pwa:pages` repeats that production offline test at the GitHub Pages `/odd-one/` deployment path. These browser tests require Chrome installed locally, or Playwright Chromium in CI.
 
 ## Current limitations
 

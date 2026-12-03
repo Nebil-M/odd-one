@@ -16,14 +16,14 @@ describe('PWA assets', () => {
     };
 
     expect(manifest.name).toBe('Odd One');
-    expect(manifest.start_url).toBe('/');
-    expect(manifest.scope).toBe('/');
+    expect(manifest.start_url).toBe('./');
+    expect(manifest.scope).toBe('./');
     expect(manifest.display).toBe('standalone');
     expect(manifest.icons.some((icon) => icon.purpose === 'maskable')).toBe(true);
 
     for (const icon of manifest.icons) {
-      expect(icon.src.startsWith('/')).toBe(true);
-      expect(existsSync(resolve(publicDir, icon.src.slice(1)))).toBe(true);
+      expect(icon.src.startsWith('./')).toBe(true);
+      expect(existsSync(resolve(publicDir, icon.src.slice(2)))).toBe(true);
     }
   });
 

@@ -5,10 +5,10 @@ test('production app installs a complete offline game shell', async ({ page, con
   const javascriptErrors: string[] = [];
   page.on('requestfailed', (request) => failedRequests.push(`${request.url()}: ${request.failure()?.errorText ?? 'unknown'}`));
   page.on('pageerror', (error) => javascriptErrors.push(error.message));
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Common answers');
 
-  const manifest = await page.request.get('/manifest.webmanifest');
+  const manifest = await page.request.get('./manifest.webmanifest');
   expect(manifest.ok()).toBe(true);
   const definition = await manifest.json() as { display: string; icons: { src: string }[] };
   expect(definition.display).toBe('standalone');
@@ -25,10 +25,11 @@ test('production app installs a complete offline game shell', async ({ page, con
     if (!cacheName) return { shell: false, scripts: false, styles: false };
     const cache = await caches.open(cacheName);
     const requests = (await cache.keys()).map((request) => new URL(request.url).pathname);
+    const basePath = new URL((await navigator.serviceWorker.ready).scope).pathname;
     return {
-      shell: requests.includes('/'),
-      scripts: requests.some((pathname) => pathname.startsWith('/assets/') && pathname.endsWith('.js')),
-      styles: requests.some((pathname) => pathname.startsWith('/assets/') && pathname.endsWith('.css')),
+      shell: requests.includes(basePath),
+      scripts: requests.some((pathname) => pathname.startsWith(`${basePath}assets/`) && pathname.endsWith('.js')),
+      styles: requests.some((pathname) => pathname.startsWith(`${basePath}assets/`) && pathname.endsWith('.css')),
     };
   });
   expect(cached).toEqual({ shell: true, scripts: true, styles: true });
