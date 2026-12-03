@@ -134,3 +134,16 @@ test('long saved-focus names wrap inside the mobile notification', async ({ page
   }));
   expect(dimensions).toEqual({ textFits: true, documentFits: true });
 });
+
+test('daily challenge resets across Eastern midnight without a reload', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-03T04:59:50.000Z') });
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('odd-one-daily-v1', JSON.stringify({ '2026-12-02': true })));
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Daily complete' })).toBeDisabled();
+  await expect(page.locator('.daily-card-top strong')).toHaveText('2026-12-02');
+
+  await page.clock.fastForward(20_000);
+  await expect(page.locator('.daily-card-top strong')).toHaveText('2026-12-03');
+  await expect(page.getByRole('button', { name: 'Play today’s seven' })).toBeEnabled();
+});

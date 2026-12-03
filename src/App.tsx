@@ -221,6 +221,7 @@ function App() {
   const [screen, setScreen] = useState<Screen>('home');
   const [phase, setPhase] = useState<QuestionPhase>('answering');
   const [selectedFocus, setSelectedFocus] = useState<CategoryId[]>(loadFocus);
+  const [todayKey, setTodayKey] = useState(easternDateKey);
   const [focusPresets, setFocusPresets] = useState<FocusPreset[]>(loadFocusPresets);
   const [focusName, setFocusName] = useState('');
   const [soundEnabled, setSoundEnabled] = useState(loadSound);
@@ -244,7 +245,6 @@ function App() {
     [],
   );
   const allCategoryIds = useMemo(() => categories.map((category) => category.id), []);
-  const todayKey = easternDateKey();
   const dailyDone = Boolean(dailyAttempts[todayKey]) || history.some(
     (entry) => entry.mode === 'daily' && entry.dateKey === todayKey,
   );
@@ -263,6 +263,22 @@ function App() {
   const currentRecord = session?.records.at(-1) ?? null;
   const currentCategory = activePrompt ? categoryMap.get(activePrompt.category) : undefined;
   const timerRatio = secondsLeft / QUESTION_SECONDS;
+
+  useEffect(() => {
+    const refreshDate = () => {
+      const currentKey = easternDateKey();
+      setTodayKey((previous) => previous === currentKey ? previous : currentKey);
+    };
+    // Keep a home screen left open overnight in sync with the Eastern daily reset.
+    const timer = window.setInterval(refreshDate, 1000);
+    window.addEventListener('focus', refreshDate);
+    document.addEventListener('visibilitychange', refreshDate);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshDate);
+      document.removeEventListener('visibilitychange', refreshDate);
+    };
+  }, []);
 
   useEffect(() => {
     try {
