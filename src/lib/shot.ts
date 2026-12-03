@@ -41,6 +41,10 @@ function hash(value: string): number {
   return h >>> 0;
 }
 
+const RING_CENTRE: Record<number, number> = {
+  11: 0.02, 10: 0.075, 9: 0.15, 8: 0.26, 7: 0.34, 6: 0.45, 5: 0.5, 4: 0.66, 3: 0.74, 2: 0.88, 1: 0.95,
+};
+
 export function ringZone(ring: number): RingZone {
   if (ring < 0) return 'none';
   if (ring === 0) return 'miss';
@@ -112,17 +116,11 @@ export function computeShot({
   }
 
   const ring = scoreToRing(score);
-  let inner: number;
-  let outer: number;
-  if (ring === 11) {
-    inner = 0;
-    outer = 0.045;
-  } else {
-    inner = (10 - ring) / 10;
-    outer = inner + 0.1;
-  }
-  // Keep the arrow visibly inside its ring, off the separating line.
-  const r = inner + 0.012 + jitter * (outer - inner - 0.024);
+  // Each tier sits well inside its colour zone, never on a boundary line,
+  // so the colour the arrow visibly lands in always matches the score.
+  const centre = RING_CENTRE[ring] ?? 0.5;
+  const spread = ring === 11 ? 0.01 : 0.012;
+  const r = centre + (jitter * 2 - 1) * spread;
   return {
     x: Math.cos(angle) * r,
     y: Math.sin(angle) * r,

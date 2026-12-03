@@ -607,8 +607,12 @@ function App() {
 
 
   const recentHistory = history.slice(0, 5);
+  // Answers rarer than the one given (or the rarest few after a miss).
   const rareExamples = activePrompt
-    ? [...activePrompt.answers].sort((a, b) => a.rarity - b.rarity).slice(0, 4)
+    ? [...activePrompt.answers]
+      .sort((a, b) => a.rarity - b.rarity)
+      .filter((answer) => currentRecord?.rarity == null || answer.rarity < currentRecord.rarity)
+      .slice(0, 4)
     : [];
   const tension = Math.min(1, input.trim().length / 9);
   const resultArrows: PlacedArrow[] = sessionShots
@@ -915,9 +919,9 @@ function App() {
             <article className={`question-card ${phase === 'feedback' ? 'is-feedback' : ''}`}>
               <div className="question-card-head">
                 <span className="question-category">{currentCategory?.label}</span>
-                {phase === 'answering' && (
+                {(
                   <div
-                    className={`timer ${secondsLeft <= 7 ? 'is-low' : ''}`}
+                    className={`timer ${secondsLeft <= 7 && phase === 'answering' ? 'is-low' : ''} ${phase === 'feedback' ? 'is-frozen' : ''}`}
                     style={{ '--timer-ratio': timerRatio } as CSSProperties}
                     aria-label={`${secondsLeft} seconds remaining`}
                   >
@@ -973,7 +977,7 @@ function App() {
                 <div className={`feedback-zone ${landed ? 'is-landed' : ''}`} aria-live="polite">
                   <div className={`feedback-result is-${currentShot.zone} ${currentRecord.matchedText ? 'is-hit' : 'is-miss'}`}>
                     <div className="feedback-score" aria-label={`${currentRecord.score} points`}>
-                      <strong>{landed ? `+${currentRecord.score}` : '…'}</strong>
+                      <strong>{landed ? `+${currentRecord.score}` : ''}</strong>
                     </div>
                     <div className="feedback-copy">
                       <span className="feedback-verdict">{landed ? verdict(currentRecord) : 'Arrow in flight'}</span>
@@ -992,8 +996,11 @@ function App() {
 
                   <OddnessMeter shot={currentShot} armed={landed} />
 
+                  {rareExamples.length === 0 ? (
+                    <p className="example-panel example-top">Nobody gets rarer than that. You found the rarest answer on our list.</p>
+                  ) : (
                   <div className="example-panel">
-                    <div className="example-heading">Top-scoring answers on this prompt</div>
+                    <div className="example-heading">{currentRecord.matchedText ? 'Rarer picks you could have had' : 'Answers that would have scored'}</div>
                     <ul className="example-grid">
                       {rareExamples.map((answer) => {
                         const ring = scoreToRing(scoreAnswer(answer));
@@ -1007,6 +1014,7 @@ function App() {
                       })}
                     </ul>
                   </div>
+                  )}
 
                   <button className="primary-button next-button" type="button" onClick={continueFromFeedback}>
                     {session.index >= session.prompts.length - 1 ? 'See results' : 'Next question'} <ArrowRight size={18} />
@@ -1033,7 +1041,7 @@ function App() {
               />
               <div className="score-copy">
                 <strong className="score-total">{lastResult.score}<small> / {lastResult.total * 100}</small></strong>
-                <p>{lastResult.correct} of {lastResult.total} prompts matched an answer in the curated set.</p>
+                <p>{lastResult.correct} of {lastResult.total} answers on the target.</p>
                 <p className="score-benchmark">
                   {previousBest === null
                     ? `Your first ${modeLabel(lastResult.mode)} on record.`
@@ -1061,16 +1069,17 @@ function App() {
                 return (
                   <li className="recap-row" key={`${record.promptId}-${index}`}>
                     <span className="recap-index">{index + 1}</span>
-                    <RingChip
-                      zone={shot?.zone ?? 'none'}
-                      label={!shot || shot.ring > 0 ? '' : shot.ring === 0 ? 'Miss' : record.kind === 'timeout' ? 'Time' : 'Skip'}
-                    />
-                    <div className="recap-answer">
-                      <strong>{record.matchedText ?? (record.input || 'Skipped')}</strong>
-                      <small>{record.question}</small>
-                      {!record.matchedText && bestAnswer(record.promptId) && (
-                        <small className="recap-could">Gold was there: {bestAnswer(record.promptId)}</small>
+                    <RingChip zone={shot?.zone ?? 'none'} label="" />
+                    <div className={`recap-answer${record.matchedText ? '' : ' is-missed'}`}>
+                      {record.matchedText ? (
+                        <strong>{record.matchedText}</strong>
+                      ) : (
+                        <strong>
+                          Rarest pick: “{bestAnswer(record.promptId)}”
+                          <s>{record.input || (record.kind === 'timeout' ? 'Time ran out' : 'Skipped')}</s>
+                        </strong>
                       )}
+                      <small>{record.question}</small>
                     </div>
                     <strong className="recap-score">+{record.score}</strong>
                   </li>

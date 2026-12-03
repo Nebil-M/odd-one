@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Shot } from '../lib/shot';
+import { zoneLabel, type Shot } from '../lib/shot';
 import { TargetFace, type PlacedArrow } from './Target';
 
 const FACE = { cx: 520, cy: 124, R: 78 };
@@ -135,7 +135,7 @@ export function Range({
 
   const arrows: PlacedArrow[] = previous.map((arrow) => ({ ...arrow, dim: true }));
   if (shot && loosed && stage === 'landed') {
-    arrows.push({ id: `fresh-${shotKey}`, x: shot.x, y: shot.y, zone: shot.zone, fresh: true });
+    arrows.push({ id: `fresh-${shotKey}`, x: shot.x, y: shot.y, zone: shot.zone, fresh: true, label: shot.ring > 0 ? zoneLabel(shot.zone) : 'Miss' });
   }
 
   return (

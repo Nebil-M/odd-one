@@ -69,7 +69,7 @@ export function TargetFace({
         );
       })}
       {arrows.map((arrow) => (
-        <StuckArrow key={arrow.id} x={cx + arrow.x * R} y={cy + arrow.y * R} scale={R / 100} fresh={arrow.fresh} dim={arrow.dim} label={arrow.label} />
+        <StuckArrow key={arrow.id} x={cx + arrow.x * R} y={cy + arrow.y * R} scale={(R / 100) * (arrow.fresh ? 1.35 : 1)} fresh={arrow.fresh} dim={arrow.dim} label={arrow.label} zone={arrow.zone} />
       ))}
     </g>
   );
@@ -83,6 +83,7 @@ export function StuckArrow({
   fresh = false,
   dim = false,
   label,
+  zone,
 }: {
   x: number;
   y: number;
@@ -90,11 +91,12 @@ export function StuckArrow({
   fresh?: boolean;
   dim?: boolean;
   label?: string;
+  zone?: RingZone;
 }) {
   const s = scale;
   return (
     <g className={`stuck-arrow${fresh ? ' is-fresh' : ''}${dim ? ' is-dim' : ''}`} transform={`translate(${x} ${y})`}>
-      {fresh && <circle className="impact-pulse" r={6 * s} />}
+      {fresh && <circle className={`impact-pulse impact-pulse--${zone ?? 'none'}`} r={6 * s} />}
       <circle r={3.2 * s} fill="var(--ink)" stroke="var(--ring-white)" strokeWidth={1.1 * s} />
       <g className="stuck-arrow-shaft">
         <line x1={0} y1={0} x2={-14 * s} y2={8 * s} stroke="var(--ink)" strokeWidth={2.4 * s} strokeLinecap="round" />

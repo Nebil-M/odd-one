@@ -644,8 +644,8 @@ main {
 .quiver { display: flex; justify-content: center; gap: 5px; }
 
 .quiver-slot {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
   border: 1.5px solid var(--ink);
   border-radius: 50%;
   background: transparent;
@@ -716,7 +716,7 @@ main {
 
 .timer.is-low strong { color: var(--ring-red); }
 .timer.is-low .timer-bar span { background: var(--ring-red); }
-.question-card.is-feedback .timer-bar span { transform: scaleX(0); transition: none; }
+.question-card.is-feedback .timer-bar span { transition: none; }
 
 .question-copy { padding: 18px 16px 12px; }
 
@@ -798,7 +798,7 @@ main {
   background: var(--paper);
 }
 
-.answer-input-wrap:focus-within { outline: 3px solid var(--ring-blue); outline-offset: 2px; }
+.answer-input-wrap:focus-within { border-width: 3px; margin: -1px; background: var(--ring-white); }
 
 .answer-input-wrap input {
   flex: 1;
@@ -863,7 +863,9 @@ kbd {
 .feedback-zone { display: grid; gap: 14px; padding: 16px; }
 
 .feedback-zone > * { transition: opacity 240ms ease, transform 240ms ease; }
-.feedback-zone:not(.is-landed) > :not(.feedback-result) { opacity: 0; transform: translateY(8px); }
+.feedback-zone:not(.is-landed) > :not(.feedback-result) { display: none; }
+.feedback-zone:not(.is-landed) .feedback-score { border-style: dashed; animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .feedback-zone.is-landed > :nth-child(2) { transition-delay: 90ms; }
 .feedback-zone.is-landed > :nth-child(3) { transition-delay: 160ms; }
 .feedback-zone.is-landed > :nth-child(4) { transition-delay: 220ms; }
@@ -1202,3 +1204,23 @@ details.focus-preset-section[open] summary { margin-bottom: 8px; }
   .hero-actions > * { flex: 1 1 100%; }
   .next-button { position: sticky; bottom: 12px; z-index: 5; box-shadow: 0 0 0 6px var(--ring-white); }
 }
+
+.timer.is-frozen { opacity: 0.4; }
+.impact-pulse--gold { stroke: var(--ring-gold); }
+.impact-pulse--red { stroke: var(--ring-red); }
+.impact-pulse--blue { stroke: var(--ring-blue); }
+.impact-pulse--black { stroke: var(--ink); }
+.example-top { font-weight: 600; }
+.recap-answer.is-missed strong { font-weight: 600; }
+.recap-answer.is-missed s { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-soft); }
+details.focus-preset-section summary { list-style: none; gap: 10px; }
+details.focus-preset-section summary::-webkit-details-marker { display: none; }
+details.focus-preset-section summary::before {
+  content: '+';
+  display: grid; place-items: center;
+  width: 26px; height: 26px;
+  border: 2px solid var(--ink); border-radius: 50%;
+  font-weight: 700; line-height: 1;
+}
+details.focus-preset-section[open] summary::before { content: '–'; }
+@media (min-width: 900px) { .hero-section { align-items: start; } .daily-card { margin-top: 18px; } }
