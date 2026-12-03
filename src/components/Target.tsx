@@ -94,16 +94,18 @@ export function StuckArrow({
   const s = scale;
   return (
     <g className={`stuck-arrow${fresh ? ' is-fresh' : ''}${dim ? ' is-dim' : ''}`} transform={`translate(${x} ${y})`}>
+      {fresh && <circle className="impact-pulse" r={6 * s} />}
       <circle r={3.2 * s} fill="var(--ink)" stroke="var(--ring-white)" strokeWidth={1.1 * s} />
       <g className="stuck-arrow-shaft">
-        <line x1={0} y1={0} x2={-20 * s} y2={11 * s} stroke="var(--ink)" strokeWidth={2.4 * s} strokeLinecap="round" />
-        <path d={`M${-14 * s} ${7.7 * s} l${-9 * s} ${-1 * s} l${2 * s} ${5 * s} z`} fill="var(--fletch)" stroke="var(--ink)" strokeWidth={0.8 * s} />
-        <path d={`M${-14 * s} ${7.7 * s} l${-3 * s} ${8 * s} l${-4 * s} ${-3 * s} z`} fill="var(--fletch-2)" stroke="var(--ink)" strokeWidth={0.8 * s} />
+        <line x1={0} y1={0} x2={-14 * s} y2={8 * s} stroke="var(--ink)" strokeWidth={2.4 * s} strokeLinecap="round" />
+        <path d={`M${-10 * s} ${5.7 * s} l${-7 * s} ${-1 * s} l${1.6 * s} ${4 * s} z`} fill="var(--fletch)" stroke="var(--ink)" strokeWidth={0.8 * s} />
+        <path d={`M${-10 * s} ${5.7 * s} l${-2.4 * s} ${6.4 * s} l${-3.2 * s} ${-2.4 * s} z`} fill="var(--fletch-2)" stroke="var(--ink)" strokeWidth={0.8 * s} />
       </g>
       {label && (
-        <text x={5 * s} y={-5 * s} className="arrow-label" fontSize={9 * s}>
-          {label}
-        </text>
+        <g className="arrow-label">
+          <rect x={4 * s} y={-15 * s} width={(label.length * 6.4 + 8) * s} height={13 * s} rx={2 * s} />
+          <text x={8 * s} y={-5.6 * s} fontSize={9 * s}>{label}</text>
+        </g>
       )}
     </g>
   );
@@ -130,5 +132,5 @@ export function Target({
 }
 
 export function RingChip({ zone, label }: { zone: RingZone; label: string }) {
-  return <span className={`ring-chip ring-chip--${zone}`}>{label}</span>;
+  return <span className={`ring-chip ring-chip--${zone}${label ? '' : ' ring-chip--dot'}`}>{label}</span>;
 }

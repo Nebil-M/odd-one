@@ -30,7 +30,20 @@ async function cacheCurrentShell() {
     throw new Error('App shell is missing essential assets');
   }
 
-  await Promise.all([...new Set([...CORE_URLS.slice(1).map(appPath), ...assetUrls])].map(async (url) => {
+  // Fonts are referenced from the stylesheet, not the HTML, so read the CSS
+  // too. Only the Latin subsets are precached; other subsets load on demand.
+  const fontUrls = [];
+  await Promise.all(assetUrls.filter((url) => url.endsWith('.css')).map(async (url) => {
+    const response = await fetch(new Request(url, { cache: 'reload' }));
+    if (!response.ok) return;
+    const css = await response.text();
+    for (const match of css.matchAll(/url\(["']?([^"')]+-latin-[^"')]*\.woff2)["']?\)/g)) {
+      const path = new URL(match[1], new URL(url, self.location.origin)).pathname;
+      if (path.startsWith(appPath('/assets/'))) fontUrls.push(path);
+    }
+  }));
+
+  await Promise.all([...new Set([...CORE_URLS.slice(1).map(appPath), ...assetUrls, ...fontUrls])].map(async (url) => {
     const response = await fetch(new Request(url, { cache: 'reload' }));
     if (!response.ok) throw new Error(`Failed to precache ${url}`);
     await cache.put(url, response);

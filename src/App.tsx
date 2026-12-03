@@ -36,7 +36,7 @@ import {
   type CategoryId,
   type Prompt,
 } from './lib/game';
-import { computeShot, ringName, scoreToRing, ringZone, shareGlyph, zoneLabel, zoneVerdict, type RingZone, type Shot } from './lib/shot';
+import { computeShot, scoreToRing, ringZone, shareGlyph, zoneLabel, zoneVerdict, type RingZone, type Shot } from './lib/shot';
 
 
 type GameMode = 'daily' | 'focus' | 'free';
@@ -611,15 +611,16 @@ function App() {
     ? [...activePrompt.answers].sort((a, b) => a.rarity - b.rarity).slice(0, 4)
     : [];
   const tension = Math.min(1, input.trim().length / 9);
-  const previousArrows: PlacedArrow[] = (phase === 'feedback' ? sessionShots.slice(0, -1) : sessionShots)
-    .map((shot, index) => ({ shot, index }))
-    .filter(({ shot }) => shot.ring >= 0)
-    .map(({ shot, index }) => ({ id: `prev-${index}`, x: shot.x, y: shot.y, zone: shot.zone }));
   const resultArrows: PlacedArrow[] = sessionShots
     .map((shot, index) => ({ shot, index }))
-    .filter(({ shot }) => shot.ring >= 0)
+    .filter(({ shot }) => shot.ring > 0)
     .map(({ shot, index }) => ({ id: `end-${index}`, x: shot.x, y: shot.y, zone: shot.zone }));
-  const resultMisses = sessionShots.filter((shot) => shot.ring < 0).length;
+  const resultMisses = sessionShots.filter((shot) => shot.ring <= 0).length;
+  const previousBest = lastResult
+    ? history
+      .filter((entry) => entry.mode === lastResult.mode && entry.id !== lastResult.id)
+      .reduce<number | null>((best, entry) => best === null ? entry.score : Math.max(best, entry.score), null)
+    : null;
   const headline = resultHeadline(lastResult ? sessionPercent(lastResult) : 0);
 
   return (
@@ -636,9 +637,9 @@ function App() {
         </button>
 
         <nav className="desktop-nav" aria-label="Primary navigation">
-          <button type="button" onClick={() => setScreen('home')}>Range</button>
-          <a href="#focus" onClick={() => setScreen('home')}>Lanes</a>
-          <a href="#stats" onClick={() => setScreen('home')}>Scorecard</a>
+          <button type="button" onClick={() => { setScreen('home'); window.scrollTo({ top: 0 }); }}>Daily</button>
+          <a href="#focus" onClick={() => setScreen('home')}>Topics</a>
+          {history.length > 0 && <a href="#history" onClick={() => setScreen('home')}>History</a>}
         </nav>
 
         <div className="topbar-actions">
@@ -745,18 +746,21 @@ function App() {
                       title="Example target for Name a Beatle: Stuart Sutcliffe lands in the gold, Ringo in the blue, Paul in the white."
                     />
                   </div>
-                  <table className="ring-legend">
-                    <caption>How a shot scores</caption>
-                    <tbody>
-                      {LEGEND.map((row) => (
-                        <tr key={row.zone}>
-                          <td><RingChip zone={row.zone} label={row.rings} /></td>
-                          <td>{row.label}</td>
-                          <td className="ring-legend-pts">{row.points}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <div className="ring-legend-wrap">
+                    <table className="ring-legend">
+                      <caption>How a shot scores</caption>
+                      <tbody>
+                        {LEGEND.map((row) => (
+                          <tr key={row.zone}>
+                            <td><RingChip zone={row.zone} label="" /></td>
+                            <td>{row.label}</td>
+                            <td className="ring-legend-pts">{row.points}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <p className="ring-legend-note">Up to 100 a prompt, 700 a round. Rarity is our editorial estimate, not live player data.</p>
+                  </div>
                 </div>
               </div>
             </section>
@@ -772,7 +776,7 @@ function App() {
 
             <section className="focus-section" id="focus">
               <div className="section-heading">
-                <h2>Pick your lanes</h2>
+                <h2>Pick your topics</h2>
                 <p>Choose one or more topics for a focus round. All seven prompts stay inside your mix.</p>
               </div>
 
@@ -804,11 +808,12 @@ function App() {
                   Start 7-question focus <ArrowRight size={18} />
                 </button>
                 <button className="text-button" type="button" onClick={() => setSelectedFocus([])} disabled={!selectedFocus.length}>
-                  Clear lanes
+                  Clear topics
                 </button>
               </div>
 
-              <div className="focus-preset-section">
+              <details className="focus-preset-section">
+                <summary>Save this mix as a preset</summary>
                 <form
                   className="focus-save-form"
                   onSubmit={(event) => {
@@ -830,7 +835,8 @@ function App() {
                     </button>
                   </div>
                 </form>
-                {focusPresets.length > 0 && (
+              </details>
+              {focusPresets.length > 0 && (
                   <div className="saved-focus-list" aria-label="Saved focuses">
                     {focusPresets.map((preset) => (
                       <div className="saved-focus-item" key={preset.id}>
@@ -860,17 +866,14 @@ function App() {
                     ))}
                   </div>
                 )}
-              </div>
             </section>
 
-            <section className="history-card">
+            {history.length > 0 && (
+            <section className="history-card" id="history">
               <div className="history-heading">
                 <h2>Recent rounds</h2>
                 <span>Saved in this browser only</span>
               </div>
-              {recentHistory.length === 0 ? (
-                <p className="empty-history">No rounds yet. Your scorecard fills in after your first seven.</p>
-              ) : (
                 <table className="history-table">
                   <thead>
                     <tr><th scope="col">Round</th><th scope="col">When</th><th scope="col">Hits</th><th scope="col">Pts</th></tr>
@@ -886,8 +889,8 @@ function App() {
                     ))}
                   </tbody>
                 </table>
-              )}
             </section>
+            )}
           </div>
         )}
 
@@ -912,14 +915,16 @@ function App() {
             <article className={`question-card ${phase === 'feedback' ? 'is-feedback' : ''}`}>
               <div className="question-card-head">
                 <span className="question-category">{currentCategory?.label}</span>
-                <div
-                  className={`timer ${secondsLeft <= 7 && phase === 'answering' ? 'is-low' : ''}`}
-                  style={{ '--timer-ratio': timerRatio } as CSSProperties}
-                  aria-label={`${secondsLeft} seconds remaining`}
-                >
-                  <strong>{phase === 'feedback' ? 'Done' : `${secondsLeft}s`}</strong>
-                  <span className="timer-bar" aria-hidden="true"><span /></span>
-                </div>
+                {phase === 'answering' && (
+                  <div
+                    className={`timer ${secondsLeft <= 7 ? 'is-low' : ''}`}
+                    style={{ '--timer-ratio': timerRatio } as CSSProperties}
+                    aria-label={`${secondsLeft} seconds remaining`}
+                  >
+                    <strong>{secondsLeft}s</strong>
+                    <span className="timer-bar" aria-hidden="true"><span /></span>
+                  </div>
+                )}
               </div>
 
               <div className="question-copy">
@@ -932,7 +937,7 @@ function App() {
                   tension={phase === 'answering' ? tension : 1}
                   shot={currentShot}
                   shotKey={`${session.startedAt}-${session.index}`}
-                  previous={previousArrows}
+                  previous={[]}
                   remaining={session.prompts.length - session.index - (phase === 'feedback' ? 1 : 0)}
                   onLanded={() => setLanded(true)}
                 />
@@ -967,22 +972,25 @@ function App() {
               ) : currentRecord && currentShot && (
                 <div className={`feedback-zone ${landed ? 'is-landed' : ''}`} aria-live="polite">
                   <div className={`feedback-result is-${currentShot.zone} ${currentRecord.matchedText ? 'is-hit' : 'is-miss'}`}>
-                    <span className="feedback-ring" aria-hidden="true">{currentShot.ring >= 0 ? ringName(currentShot.ring) : '–'}</span>
+                    <div className="feedback-score" aria-label={`${currentRecord.score} points`}>
+                      <strong>{landed ? `+${currentRecord.score}` : '…'}</strong>
+                    </div>
                     <div className="feedback-copy">
-                      <span className="feedback-verdict">{verdict(currentRecord)}</span>
+                      <span className="feedback-verdict">{landed ? verdict(currentRecord) : 'Arrow in flight'}</span>
                       <strong>{currentRecord.matchedText ?? (currentRecord.input || 'No answer')}</strong>
                       <small>
-                        {currentRecord.matchedText && currentRecord.rarity !== null
-                          ? `${zoneVerdict(currentShot.zone)}. ${zoneLabel(currentShot.zone)} ring, ${ringName(currentShot.ring)}.`
-                          : currentRecord.kind === 'submit'
-                            ? 'Off the face. That answer isn’t on our list for this prompt.'
-                            : 'No shot. The arrow stays in the quiver.'}
+                        {!landed
+                          ? '\u00a0'
+                          : currentRecord.matchedText
+                            ? `${zoneVerdict(currentShot.zone)}: ${zoneLabel(currentShot.zone).toLowerCase()} ring.`
+                            : currentRecord.kind === 'submit'
+                              ? 'Missed the face. That answer isn’t on our list for this prompt.'
+                              : 'No shot. The arrow stays in the quiver.'}
                       </small>
                     </div>
-                    <div className="feedback-score"><strong>+{currentRecord.score}</strong><span>points</span></div>
                   </div>
 
-                  <OddnessMeter shot={currentShot} label={zoneVerdict(currentShot.zone) || null} armed={landed} />
+                  <OddnessMeter shot={currentShot} armed={landed} />
 
                   <div className="example-panel">
                     <div className="example-heading">Top-scoring answers on this prompt</div>
@@ -991,7 +999,7 @@ function App() {
                         const ring = scoreToRing(scoreAnswer(answer));
                         return (
                           <li className="example-answer" key={answer.text}>
-                            <RingChip zone={ringZone(ring)} label={ringName(ring)} />
+                            <RingChip zone={ringZone(ring)} label="" />
                             <span>{answer.text}</span>
                             <strong>+{scoreAnswer(answer)}</strong>
                           </li>
@@ -1026,14 +1034,24 @@ function App() {
               <div className="score-copy">
                 <strong className="score-total">{lastResult.score}<small> / {lastResult.total * 100}</small></strong>
                 <p>{lastResult.correct} of {lastResult.total} prompts matched an answer in the curated set.</p>
-                <div className="share-actions">
-                  <button className="primary-button" type="button" onClick={shareResult}><Share2 size={17} /> Share</button>
-                  <button className="secondary-button" type="button" onClick={copyResult}><Copy size={17} /> Copy</button>
+                <p className="score-benchmark">
+                  {previousBest === null
+                    ? `Your first ${modeLabel(lastResult.mode)} on record.`
+                    : lastResult.score > previousBest
+                      ? `New best. Your previous ${modeLabel(lastResult.mode)} best was ${previousBest}.`
+                      : `Your ${modeLabel(lastResult.mode)} best: ${previousBest}.`}
+                </p>
+                <div className="share-block">
+                  <span className="share-label">Your share card. Colours only, no answers.</span>
+                  <span className="share-preview">
+                    {sessionShots.map((shot, index) => <ShareDot key={index} zone={shot.zone} />)}
+                  </span>
+                  <div className="share-actions">
+                    <button className="primary-button" type="button" onClick={shareResult}><Share2 size={17} /> Share result</button>
+                    <button className="text-button" type="button" onClick={copyResult}><Copy size={16} /> Copy text</button>
+                  </div>
+                  {shareStatus && <span className="share-status" role="status">{shareStatus}</span>}
                 </div>
-                {shareStatus && <span className="share-status" role="status">{shareStatus}</span>}
-                <span className="share-preview" aria-label="What you share">
-                  {sessionShots.map((shot, index) => <ShareDot key={index} zone={shot.zone} />)}
-                </span>
               </div>
             </div>
 
@@ -1043,7 +1061,10 @@ function App() {
                 return (
                   <li className="recap-row" key={`${record.promptId}-${index}`}>
                     <span className="recap-index">{index + 1}</span>
-                    <RingChip zone={shot?.zone ?? 'none'} label={shot && shot.ring >= 0 ? ringName(shot.ring) : '–'} />
+                    <RingChip
+                      zone={shot?.zone ?? 'none'}
+                      label={!shot || shot.ring > 0 ? '' : shot.ring === 0 ? 'Miss' : record.kind === 'timeout' ? 'Time' : 'Skip'}
+                    />
                     <div className="recap-answer">
                       <strong>{record.matchedText ?? (record.input || 'Skipped')}</strong>
                       <small>{record.question}</small>
@@ -1076,18 +1097,18 @@ function App() {
 
       <footer className="site-footer">
         <span className="brand brand--footer"><BrandMark />Odd One</span>
-        <span>Rarity values are our editorial estimates, not live player data.</span>
+        <span>One odd answer at a time.</span>
       </footer>
     </div>
   );
 }
 
 const LEGEND: Array<{ zone: RingZone; rings: string; label: string; points: string }> = [
-  { zone: 'gold', rings: '9–X', label: 'Deep cut', points: '80–100' },
-  { zone: 'red', rings: '7–8', label: 'Rare pick', points: '50–65' },
-  { zone: 'blue', rings: '5', label: 'Solid odd one', points: '35' },
-  { zone: 'black', rings: '3–4', label: 'Familiar', points: '10–20' },
-  { zone: 'white', rings: '2', label: 'Crowd pick', points: '5' },
+  { zone: 'gold', rings: '', label: 'Deep cut', points: '80–100' },
+  { zone: 'red', rings: '', label: 'Rare pick', points: '50–65' },
+  { zone: 'blue', rings: '', label: 'Solid odd one', points: '35' },
+  { zone: 'black', rings: '', label: 'Familiar', points: '10–20' },
+  { zone: 'white', rings: '', label: 'Crowd pick', points: '5' },
 ];
 
 const promptById = new Map(allPrompts.map((prompt) => [prompt.id, prompt]));

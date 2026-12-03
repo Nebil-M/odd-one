@@ -106,6 +106,7 @@ test('home resume remains usable on a narrow phone', async ({ page }) => {
 
 test('named focus mixes persist, can start a round, and can be removed', async ({ page }) => {
   await page.goto('/');
+  await page.getByText('Save this mix as a preset').click();
   await page.locator('#focus-preset-name').fill('Earth and labs');
   await page.getByRole('button', { name: 'Save focus' }).click();
   const saved = page.locator('.saved-focus-item').filter({ hasText: 'Earth and labs' });
@@ -125,6 +126,7 @@ test('long saved-focus names wrap inside the mobile notification', async ({ page
   await page.setViewportSize({ width: 320, height: 660 });
   await page.goto('/');
   const name = 'A'.repeat(40);
+  await page.getByText('Save this mix as a preset').click();
   await page.locator('#focus-preset-name').fill(name);
   await page.getByRole('button', { name: 'Save focus' }).click();
   await expect(page.locator('.toast')).toContainText(name);

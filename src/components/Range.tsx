@@ -4,11 +4,11 @@ import { TargetFace, type PlacedArrow } from './Target';
 
 const FACE = { cx: 520, cy: 124, R: 78 };
 const NOCK_Y = 124;
-const ARROW_LEN = 104;
+const ARROW_LEN = 92;
 const REST_NOCK_X = 156;
 const FULL_DRAW_NOCK_X = 100;
 const WIDE = [0, 22, 640, 250];
-const CLOSE = [FACE.cx - 268, FACE.cy - 114, 536, 228];
+const CLOSE = [FACE.cx - 228, FACE.cy - 89, 456, 178];
 
 function prefersReducedMotion(): boolean {
   try {
@@ -159,7 +159,10 @@ export function Range({
       {/* quiver on the archer's back, one fletching per arrow left */}
       <g className="archer-quiver">
         {Array.from({ length: Math.max(0, Math.min(7, remaining)) }, (_, index) => (
-          <path key={index} className={index % 2 ? 'quiver-fletch quiver-fletch--b' : 'quiver-fletch'} d={`M${70 + index * 3.2} ${118 - (index % 3) * 3} l-4 -12 l7 0 z`} transform={`rotate(-18 ${72 + index * 3} 140)`} />
+          <g key={index} transform={`rotate(-18 72 150) translate(${64 + index * 2.8} ${112 - (index % 2) * 4})`}>
+            <line className="quiver-shaft" x1="0" y1="0" x2="0" y2="10" />
+            <rect className={index % 2 ? 'quiver-fletch quiver-fletch--b' : 'quiver-fletch'} x="-1.6" y="-2" width="3.2" height="6" rx="0.8" />
+          </g>
         ))}
         <rect x="62" y="118" width="22" height="64" rx="4" transform="rotate(-18 72 150)" />
       </g>
