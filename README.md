@@ -40,10 +40,13 @@ npm run build:pages
 npm run test:e2e
 npm run test:pwa
 npm run test:pwa:pages
+npm run test:live
 npm run preview
 ```
 
 `npm run dev` intentionally does not register the service worker, which avoids a development cache hiding source changes. `npm run test:e2e` tests desktop and mobile-sized Chrome interactions. `npm run test:pwa` builds and tests a production service worker at `/`, including disabling the network after caching and successfully answering a prompt while offline. `npm run test:pwa:pages` repeats that production offline test at the GitHub Pages `/odd-one/` deployment path. These browser tests require Chrome installed locally, or Playwright Chromium in CI.
+
+`npm run test:live` tests the real hosted site over HTTPS in a fresh mobile-sized Chrome browser, including its install manifest, production service worker, and offline play after reloading.
 
 ## Current limitations
 
@@ -54,10 +57,12 @@ npm run preview
 
 ## Acceptance checklist
 
-- [ ] `npm test` passes.
-- [ ] `npm run build` completes with strict TypeScript checks.
-- [ ] A production load exposes `/manifest.webmanifest`, the Odd One icon, and an installable standalone app on a supporting browser.
-- [ ] After one successful production visit, disabling the network and reloading `/` still opens the cached game shell or the branded offline fallback.
-- [ ] A new service-worker cache version removes older `odd-one-*` caches on activation.
-- [ ] Curated rarity estimates are described as handcrafted game data anywhere scoring provenance is explained.
-- [ ] No UI claims account sync, cloud persistence, live rarity, or a global leaderboard unless those systems are actually added later.
+- [x] `npm test` passes (19 tests).
+- [x] `npm run build` completes with strict TypeScript checks.
+- [x] HTTPS production exposes an install manifest, icons, and a standalone start URL.
+- [x] Both the root and GitHub Pages project path reload and play offline after caching; the real HTTPS site passes `npm run test:live`.
+- [x] Service-worker version upgrades clear earlier Odd One cache generations at activation (reviewed in source).
+- [x] Curated rarity estimates are described as handcrafted game data anywhere scoring provenance is explained.
+- [x] No UI claims account sync, cloud persistence, live rarity, or a global leaderboard.
+
+The app is tested in mobile-sized Chromium. Physical iOS and Android installation still depends on each device's supported browser and has not been tested on a physical phone.

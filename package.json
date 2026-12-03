@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:pwa": "npm run build && playwright test --config=playwright.pwa.config.ts",
-    "test:pwa:pages": "npm run build:pages && playwright test --config=playwright.pages.config.ts"
+    "test:pwa:pages": "npm run build:pages && playwright test --config=playwright.pages.config.ts",
+    "test:live": "playwright test --config=playwright.live.config.ts"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
