@@ -7,6 +7,8 @@ const NOCK_Y = 124;
 const ARROW_LEN = 104;
 const REST_NOCK_X = 156;
 const FULL_DRAW_NOCK_X = 100;
+const WIDE = [0, 22, 640, 250];
+const CLOSE = [FACE.cx - 268, FACE.cy - 114, 536, 228];
 
 function prefersReducedMotion(): boolean {
   try {
@@ -29,6 +31,7 @@ export function Range({
   shot,
   shotKey,
   previous,
+  remaining,
   onLanded,
 }: {
   /** 0..1 draw weight while answering. */
@@ -39,10 +42,13 @@ export function Range({
   shotKey: string;
   /** Earlier arrows of this end, left in the face. */
   previous: PlacedArrow[];
+  /** Arrows left in the quiver on the archer's back. */
+  remaining: number;
   onLanded?: () => void;
 }) {
   const [stage, setStage] = useState<Stage>('aim');
   const arrowRef = useRef<SVGGElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
   const landedCb = useRef(onLanded);
   landedCb.current = onLanded;
 
@@ -100,13 +106,40 @@ export function Range({
     return () => cancelAnimationFrame(frame);
   }, [shot, shotKey]);
 
-  const arrows: PlacedArrow[] = [...previous];
+  // Broadcast-style cut: once the arrow lands, push in on the target face.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    if (stage !== 'landed') {
+      svg.setAttribute('viewBox', WIDE.join(' '));
+      return;
+    }
+    if (prefersReducedMotion()) {
+      svg.setAttribute('viewBox', CLOSE.join(' '));
+      return;
+    }
+    let frame = 0;
+    let t0 = 0;
+    const delay = 260;
+    const duration = 520;
+    const step = (now: number) => {
+      if (!t0) t0 = now;
+      const t = Math.max(0, Math.min(1, (now - t0 - delay) / duration));
+      const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      svg.setAttribute('viewBox', WIDE.map((value, index) => value + (CLOSE[index] - value) * e).join(' '));
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [stage]);
+
+  const arrows: PlacedArrow[] = previous.map((arrow) => ({ ...arrow, dim: true }));
   if (shot && loosed && stage === 'landed') {
     arrows.push({ id: `fresh-${shotKey}`, x: shot.x, y: shot.y, zone: shot.zone, fresh: true });
   }
 
   return (
-    <svg className={`range range--${stage}${shot && !loosed ? ' range--rested' : ''}`} viewBox="0 0 640 272" aria-hidden="true">
+    <svg ref={svgRef} className={`range range--${stage}${shot && !loosed ? ' range--rested' : ''}`} viewBox={WIDE.join(' ')} aria-hidden="true">
       {/* lane */}
       <line className="range-lane" x1="0" y1="258" x2="640" y2="258" />
       <line className="range-shooting-line" x1="40" y1="258" x2="40" y2="270" />
@@ -121,6 +154,14 @@ export function Range({
         <line className="range-stand" x1="520" y1="206" x2="520" y2="258" />
         <rect className="range-boss" x="426" y="30" width="188" height="188" rx="6" />
         <TargetFace cx={FACE.cx} cy={FACE.cy} R={FACE.R} arrows={arrows} />
+      </g>
+
+      {/* quiver on the archer's back, one fletching per arrow left */}
+      <g className="archer-quiver">
+        {Array.from({ length: Math.max(0, Math.min(7, remaining)) }, (_, index) => (
+          <path key={index} className={index % 2 ? 'quiver-fletch quiver-fletch--b' : 'quiver-fletch'} d={`M${70 + index * 3.2} ${118 - (index % 3) * 3} l-4 -12 l7 0 z`} transform={`rotate(-18 ${72 + index * 3} 140)`} />
+        ))}
+        <rect x="62" y="118" width="22" height="64" rx="4" transform="rotate(-18 72 150)" />
       </g>
 
       {/* archer */}

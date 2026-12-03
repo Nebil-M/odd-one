@@ -7,6 +7,7 @@ export type PlacedArrow = {
   zone: RingZone;
   label?: string;
   fresh?: boolean;
+  dim?: boolean;
 };
 
 // World Archery ten-zone face, outermost first.
@@ -68,7 +69,7 @@ export function TargetFace({
         );
       })}
       {arrows.map((arrow) => (
-        <StuckArrow key={arrow.id} x={cx + arrow.x * R} y={cy + arrow.y * R} scale={R / 100} fresh={arrow.fresh} label={arrow.label} />
+        <StuckArrow key={arrow.id} x={cx + arrow.x * R} y={cy + arrow.y * R} scale={R / 100} fresh={arrow.fresh} dim={arrow.dim} label={arrow.label} />
       ))}
     </g>
   );
@@ -80,17 +81,19 @@ export function StuckArrow({
   y,
   scale = 1,
   fresh = false,
+  dim = false,
   label,
 }: {
   x: number;
   y: number;
   scale?: number;
   fresh?: boolean;
+  dim?: boolean;
   label?: string;
 }) {
   const s = scale;
   return (
-    <g className={`stuck-arrow${fresh ? ' is-fresh' : ''}`} transform={`translate(${x} ${y})`}>
+    <g className={`stuck-arrow${fresh ? ' is-fresh' : ''}${dim ? ' is-dim' : ''}`} transform={`translate(${x} ${y})`}>
       <circle r={3.2 * s} fill="var(--ink)" stroke="var(--ring-white)" strokeWidth={1.1 * s} />
       <g className="stuck-arrow-shaft">
         <line x1={0} y1={0} x2={-20 * s} y2={11 * s} stroke="var(--ink)" strokeWidth={2.4 * s} strokeLinecap="round" />

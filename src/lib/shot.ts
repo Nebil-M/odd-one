@@ -69,6 +69,17 @@ export function zoneLabel(zone: RingZone): string {
   }
 }
 
+export function zoneVerdict(zone: RingZone): string {
+  switch (zone) {
+    case 'gold': return 'Deep cut';
+    case 'red': return 'Rare pick';
+    case 'blue': return 'Solid odd one';
+    case 'black': return 'Familiar';
+    case 'white': return 'Crowd pick';
+    default: return '';
+  }
+}
+
 export function scoreToRing(score: number): number {
   for (const [threshold, ring] of SCORE_TO_RING) {
     if (score >= threshold) return ring;
@@ -128,6 +139,7 @@ export function shareGlyph(zone: RingZone): string {
     case 'blue': return '🔵';
     case 'black': return '⚫';
     case 'white': return '⚪';
-    default: return '▫️';
+    case 'miss': return '❌';
+    default: return '➖';
   }
 }

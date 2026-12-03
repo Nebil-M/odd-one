@@ -36,7 +36,7 @@ test('focused seven-question game accepts real answers and persists results', as
     await page.getByRole('button', { name: round === 6 ? /See results/ : /Next question/ }).click();
   }
 
-  await expect(page.locator('.results-heading')).toContainText('You found');
+  await expect(page.locator('.results-heading h1')).toBeVisible();
   await expect(page.locator('.recap-row')).toHaveCount(7);
   await page.screenshot({ path: testInfo.outputPath('results.png'), fullPage: true });
   await page.getByRole('button', { name: /Back home/ }).click();

@@ -6,7 +6,7 @@ import {
   Home,
   Play,
   RotateCcw,
-  Settings2,
+  Settings,
   Share2,
   Shuffle,
   Volume2,
@@ -30,12 +30,13 @@ import {
   easternDateKey,
   findAnswer,
   pickPrompts,
+  prompts as allPrompts,
   scoreAnswer,
   type Answer,
   type CategoryId,
   type Prompt,
 } from './lib/game';
-import { computeShot, ringName, scoreToRing, ringZone, shareGlyph, zoneLabel, type Shot } from './lib/shot';
+import { computeShot, ringName, scoreToRing, ringZone, shareGlyph, zoneLabel, zoneVerdict, type RingZone, type Shot } from './lib/shot';
 
 
 type GameMode = 'daily' | 'focus' | 'free';
@@ -189,13 +190,6 @@ function formatPlayedAt(timestamp: number): string {
   }).format(timestamp);
 }
 
-function rarityLabel(rarity: number): string {
-  if (rarity <= 15) return 'deep cut';
-  if (rarity <= 35) return 'rare pick';
-  if (rarity <= 65) return 'solid odd one';
-  return 'crowd favorite';
-}
-
 function sessionPercent(entry: Pick<HistoryEntry, 'score' | 'total'>): number {
   if (!entry.total) return 0;
   return Math.round((entry.score / (entry.total * 100)) * 100);
@@ -216,6 +210,13 @@ function buildShareText(entry: HistoryEntry, shots: Shot[]): string {
     shots.map((shot) => shareGlyph(shot.zone)).join(''),
     `${entry.score} pts · ${entry.correct}/${entry.total} on target`,
   ].join('\n');
+}
+
+function resultHeadline(percent: number): { lead: string; mark: string } {
+  if (percent >= 60) return { lead: 'Dead', mark: 'centre.' };
+  if (percent >= 35) return { lead: 'You found your', mark: 'odd ones.' };
+  if (percent >= 15) return { lead: 'A few', mark: 'odd ones landed.' };
+  return { lead: 'Warm-up', mark: 'round.' };
 }
 
 function verdict(record: RoundRecord): string {
@@ -617,8 +618,9 @@ function App() {
   const resultArrows: PlacedArrow[] = sessionShots
     .map((shot, index) => ({ shot, index }))
     .filter(({ shot }) => shot.ring >= 0)
-    .map(({ shot, index }) => ({ id: `end-${index}`, x: shot.x, y: shot.y, zone: shot.zone, label: String(index + 1) }));
+    .map(({ shot, index }) => ({ id: `end-${index}`, x: shot.x, y: shot.y, zone: shot.zone }));
   const resultMisses = sessionShots.filter((shot) => shot.ring < 0).length;
+  const headline = resultHeadline(lastResult ? sessionPercent(lastResult) : 0);
 
   return (
     <div className="app-shell">
@@ -654,7 +656,7 @@ function App() {
             aria-expanded={settingsOpen}
             aria-controls="odd-one-settings"
           >
-            <Settings2 size={18} />
+            <Settings size={19} />
           </button>
         </div>
 
@@ -703,7 +705,7 @@ function App() {
                   <span className="hero-line"><mark className="gold-mark">Odd ones score.</mark></span>
                 </h1>
                 <p className="hero-lede">
-                  Seven prompts, twenty-five seconds each. Give a valid answer nobody else would reach for. The rarer it is, the closer your arrow lands to gold.
+                  Seven prompts, twenty-five seconds each. Give a valid answer nobody else would reach for. The rarer it is, the closer your arrow lands to the gold.
                 </p>
                 <div className="hero-actions">
                   <button
@@ -719,6 +721,7 @@ function App() {
                     <Shuffle size={17} /> Freeplay
                   </button>
                 </div>
+                <p className="hero-note">The daily is the same seven prompts for everyone, once a day. Freeplay shuffles every topic, as often as you like.</p>
               </div>
 
               <div className="daily-card">
@@ -730,45 +733,51 @@ function App() {
                   </span>
                 </div>
                 <div className="daily-card-body">
-                  <Target
-                    className="hero-target"
-                    arrows={[
-                      { id: 'demo-gold', x: 0.07, y: -0.11, zone: 'gold', label: 'Kyrgyzstan' },
-                      { id: 'demo-blue', x: -0.43, y: 0.22, zone: 'blue', label: 'Kazakhstan' },
-                      { id: 'demo-white', x: 0.6, y: 0.66, zone: 'white', label: 'Pakistan' },
-                    ]}
-                    title="Example target: Kyrgyzstan lands in the gold, Kazakhstan in the blue, Pakistan in the white."
-                  />
                   <div className="daily-card-example">
-                    <span className="kicker">Name a country ending in “-stan”</span>
-                    <ol className="ring-legend">
-                      <li><RingChip zone="gold" label="Gold" /> deep cut · up to 100</li>
-                      <li><RingChip zone="red" label="Red" /> rare pick · 50–65</li>
-                      <li><RingChip zone="blue" label="Blue" /> solid · 35</li>
-                      <li><RingChip zone="black" label="Black" /> familiar · 10–20</li>
-                      <li><RingChip zone="white" label="White" /> crowd pick · 5</li>
-                    </ol>
+                    <p className="example-prompt">Example: <strong>Name a Beatle.</strong></p>
+                    <Target
+                      className="hero-target"
+                      arrows={[
+                        { id: 'demo-gold', x: 0.06, y: -0.1, zone: 'gold', label: 'Stuart Sutcliffe' },
+                        { id: 'demo-blue', x: -0.46, y: 0.2, zone: 'blue', label: 'Ringo' },
+                        { id: 'demo-white', x: 0.58, y: 0.68, zone: 'white', label: 'Paul' },
+                      ]}
+                      title="Example target for Name a Beatle: Stuart Sutcliffe lands in the gold, Ringo in the blue, Paul in the white."
+                    />
                   </div>
+                  <table className="ring-legend">
+                    <caption>How a shot scores</caption>
+                    <tbody>
+                      {LEGEND.map((row) => (
+                        <tr key={row.zone}>
+                          <td><RingChip zone={row.zone} label={row.rings} /></td>
+                          <td>{row.label}</td>
+                          <td className="ring-legend-pts">{row.points}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </section>
 
-            <section className="stats-strip" id="stats" aria-label="Your Odd One stats">
-              <div className="stat"><strong>{stats.games}</strong><span>ends shot</span></div>
-              <div className="stat"><strong>{stats.best}<small>%</small></strong><span>best end</span></div>
-              <div className="stat"><strong>{stats.average}<small>%</small></strong><span>average</span></div>
-              <div className="stat"><strong>{stats.dailyCount}</strong><span>dailies done</span></div>
-            </section>
+            {stats.games > 0 && (
+              <section className="stats-strip" id="stats" aria-label="Your Odd One stats">
+                <div className="stat"><strong>{stats.games}</strong><span>rounds played</span></div>
+                <div className="stat"><strong>{stats.best}<small>%</small></strong><span>best round</span></div>
+                <div className="stat"><strong>{stats.average}<small>%</small></strong><span>average</span></div>
+                <div className="stat"><strong>{stats.dailyCount}</strong><span>dailies done</span></div>
+              </section>
+            )}
 
             <section className="focus-section" id="focus">
               <div className="section-heading">
                 <h2>Pick your lanes</h2>
-                <p>Choose one or several topics. A focus run keeps all seven prompts inside your mix.</p>
-                <span className="selection-count">{selectedFocus.length} of {categories.length}</span>
+                <p>Choose one or more topics for a focus round. All seven prompts stay inside your mix.</p>
               </div>
 
               <div className="category-grid">
-                {categories.map((category, index) => {
+                {categories.map((category) => {
                   const selected = selectedFocus.includes(category.id);
                   return (
                     <button
@@ -778,9 +787,8 @@ function App() {
                       onClick={() => toggleFocus(category.id)}
                       aria-pressed={selected}
                     >
-                      <span className="category-lane" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-                      <span className="category-copy"><strong>{category.label}</strong><small>{category.description}</small></span>
                       <span className="category-check" aria-hidden="true">{selected && <Check size={15} strokeWidth={3} />}</span>
+                      <span className="category-copy"><strong>{category.label}</strong><small>{category.description}</small></span>
                     </button>
                   );
                 })}
@@ -857,11 +865,11 @@ function App() {
 
             <section className="history-card">
               <div className="history-heading">
-                <h2>Recent ends</h2>
-                <span>Kept on this device</span>
+                <h2>Recent rounds</h2>
+                <span>Saved in this browser only</span>
               </div>
               {recentHistory.length === 0 ? (
-                <p className="empty-history">No arrows yet. Your first scorecard lands here.</p>
+                <p className="empty-history">No rounds yet. Your scorecard fills in after your first seven.</p>
               ) : (
                 <table className="history-table">
                   <thead>
@@ -892,7 +900,9 @@ function App() {
               <div className="quiver" aria-label={`Question ${session.index + 1} of ${session.prompts.length}`}>
                 {session.prompts.map((prompt, index) => {
                   const shot = sessionShots[index];
-                  const state = shot ? `is-${shot.zone}` : index === session.index ? 'is-current' : '';
+                  const state = index === session.index && phase === 'answering'
+                    ? 'is-current'
+                    : shot ? `is-${shot.zone}` : '';
                   return <span key={prompt.id} className={`quiver-slot ${state}`} />;
                 })}
               </div>
@@ -923,6 +933,7 @@ function App() {
                   shot={currentShot}
                   shotKey={`${session.startedAt}-${session.index}`}
                   previous={previousArrows}
+                  remaining={session.prompts.length - session.index - (phase === 'feedback' ? 1 : 0)}
                   onLanded={() => setLanded(true)}
                 />
               </div>
@@ -962,19 +973,19 @@ function App() {
                       <strong>{currentRecord.matchedText ?? (currentRecord.input || 'No answer')}</strong>
                       <small>
                         {currentRecord.matchedText && currentRecord.rarity !== null
-                          ? `${zoneLabel(currentShot.zone)} ring · ${rarityLabel(currentRecord.rarity)} · curated rarity ${currentRecord.rarity}/100`
+                          ? `${zoneVerdict(currentShot.zone)}. ${zoneLabel(currentShot.zone)} ring, ${ringName(currentShot.ring)}.`
                           : currentRecord.kind === 'submit'
-                            ? 'Off the face. That answer isn’t in our list for this prompt.'
-                            : 'Arrow stays in the quiver.'}
+                            ? 'Off the face. That answer isn’t on our list for this prompt.'
+                            : 'No shot. The arrow stays in the quiver.'}
                       </small>
                     </div>
-                    <div className="feedback-score"><span>pts</span><strong>+{currentRecord.score}</strong></div>
+                    <div className="feedback-score"><strong>+{currentRecord.score}</strong><span>points</span></div>
                   </div>
 
-                  <OddnessMeter value={currentShot.oddness} armed={landed} />
+                  <OddnessMeter shot={currentShot} label={zoneVerdict(currentShot.zone) || null} armed={landed} />
 
                   <div className="example-panel">
-                    <div className="example-heading">Rarest answers on this prompt</div>
+                    <div className="example-heading">Top-scoring answers on this prompt</div>
                     <ul className="example-grid">
                       {rareExamples.map((answer) => {
                         const ring = scoreToRing(scoreAnswer(answer));
@@ -996,36 +1007,33 @@ function App() {
               )}
             </article>
 
-            <p className="play-footnote">
-              Answers are checked against this prompt’s curated list. Rarity is our editorial estimate, not live player data.
-            </p>
           </section>
         )}
 
         {screen === 'results' && lastResult && session && (
           <section className="results-view">
             <div className="results-heading">
-              <span className="kicker">{modeLabel(lastResult.mode)} · end complete</span>
-              <h1>You found your <mark className="gold-mark">odd ones.</mark></h1>
+              <span className="kicker">{modeLabel(lastResult.mode)} complete</span>
+              <h1>{headline.lead} <mark className="gold-mark">{headline.mark}</mark></h1>
             </div>
 
             <div className="score-hero">
               <Target
                 className="results-target"
                 arrows={resultArrows}
-                title={`Your end: ${resultArrows.length} arrows on the face${resultMisses ? `, ${resultMisses} not shot` : ''}.`}
+                title={`Your round: ${resultArrows.length} arrows shot${resultMisses ? `, ${resultMisses} not shot` : ''}.`}
               />
               <div className="score-copy">
-                <span className="kicker">Total</span>
-                <strong className="score-total">{lastResult.score}</strong>
-                <span className="score-percent">{sessionPercent(lastResult)}% of a perfect end</span>
+                <strong className="score-total">{lastResult.score}<small> / {lastResult.total * 100}</small></strong>
                 <p>{lastResult.correct} of {lastResult.total} prompts matched an answer in the curated set.</p>
                 <div className="share-actions">
                   <button className="primary-button" type="button" onClick={shareResult}><Share2 size={17} /> Share</button>
                   <button className="secondary-button" type="button" onClick={copyResult}><Copy size={17} /> Copy</button>
                 </div>
                 {shareStatus && <span className="share-status" role="status">{shareStatus}</span>}
-                <span className="share-preview" aria-label="Share preview">{sessionShots.map((shot) => shareGlyph(shot.zone)).join('')}</span>
+                <span className="share-preview" aria-label="What you share">
+                  {sessionShots.map((shot, index) => <ShareDot key={index} zone={shot.zone} />)}
+                </span>
               </div>
             </div>
 
@@ -1036,7 +1044,13 @@ function App() {
                   <li className="recap-row" key={`${record.promptId}-${index}`}>
                     <span className="recap-index">{index + 1}</span>
                     <RingChip zone={shot?.zone ?? 'none'} label={shot && shot.ring >= 0 ? ringName(shot.ring) : '–'} />
-                    <div className="recap-answer"><strong>{record.matchedText ?? (record.input || 'Skipped')}</strong><small>{record.question}</small></div>
+                    <div className="recap-answer">
+                      <strong>{record.matchedText ?? (record.input || 'Skipped')}</strong>
+                      <small>{record.question}</small>
+                      {!record.matchedText && bestAnswer(record.promptId) && (
+                        <small className="recap-could">Gold was there: {bestAnswer(record.promptId)}</small>
+                      )}
+                    </div>
                     <strong className="recap-score">+{record.score}</strong>
                   </li>
                 );
@@ -1062,10 +1076,30 @@ function App() {
 
       <footer className="site-footer">
         <span className="brand brand--footer"><BrandMark />Odd One</span>
-        <span>Curated rarity trivia. Rarity values are editorial estimates.</span>
+        <span>Rarity values are our editorial estimates, not live player data.</span>
       </footer>
     </div>
   );
+}
+
+const LEGEND: Array<{ zone: RingZone; rings: string; label: string; points: string }> = [
+  { zone: 'gold', rings: '9–X', label: 'Deep cut', points: '80–100' },
+  { zone: 'red', rings: '7–8', label: 'Rare pick', points: '50–65' },
+  { zone: 'blue', rings: '5', label: 'Solid odd one', points: '35' },
+  { zone: 'black', rings: '3–4', label: 'Familiar', points: '10–20' },
+  { zone: 'white', rings: '2', label: 'Crowd pick', points: '5' },
+];
+
+const promptById = new Map(allPrompts.map((prompt) => [prompt.id, prompt]));
+
+function bestAnswer(promptId: string): string | null {
+  const prompt = promptById.get(promptId);
+  if (!prompt) return null;
+  return [...prompt.answers].sort((a, b) => a.rarity - b.rarity)[0]?.text ?? null;
+}
+
+function ShareDot({ zone }: { zone: RingZone }) {
+  return <span className={`share-dot share-dot--${zone}`} title={zoneLabel(zone)} />;
 }
 
 function BrandMark() {

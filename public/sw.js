@@ -1,6 +1,6 @@
 const CACHE_PREFIX = 'odd-one-';
 const BASE_PATH = new URL(self.registration.scope).pathname;
-const CACHE_NAME = `${CACHE_PREFIX}v4-${BASE_PATH.replace(/[^a-z0-9]/gi, '_')}`;
+const CACHE_NAME = `${CACHE_PREFIX}v5-${BASE_PATH.replace(/[^a-z0-9]/gi, '_')}`;
 // These URLs are relative to this service worker's scope. The same file works
 // at a domain root or within a project path such as /odd-one/.
 const appPath = (path) => `${BASE_PATH}${path.replace(/^\/+/, '')}`;
