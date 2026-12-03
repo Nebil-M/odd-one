@@ -10,6 +10,10 @@ Each accepted answer has a handcrafted rarity estimate from 1–100. Lower rarit
 
 Daily mode uses the Eastern calendar date to produce a stable daily set. Focus mode uses the selected categories, and Free mode is for open-ended replay.
 
+## Visual identity
+
+The look is built on an archery range. The only saturated colours in the app are the five zones of a World Archery target face (gold, red, blue, black, white), and they always mean the same thing: how rare an answer was. When you lock in an answer, the archer looses an arrow that lands in the zone matching its curated rarity (gold for deep cuts, white for crowd picks), the oddness meter reads out the same zone, and an unlisted answer misses the face. Type is Big Shoulders (display), Instrument Sans (body) and Martian Mono (numbers), all self-hosted through Fontsource so the app stays offline-capable. Shot placement lives in `src/lib/shot.ts`; the scene and target are plain SVG in `src/components/`.
+
 ## Install and offline play
 
 Odd One is a Progressive Web App. Production builds publish to **https://nebil-m.github.io/odd-one/** through GitHub Pages after a push to `main`. On desktop Chrome or Edge, open the deployed site and use the browser’s **Install app** action. On an iPhone, open the HTTPS link in Safari, tap **Share → Add to Home Screen**. On Android, use the browser menu's **Install app** or **Add to Home Screen** action.
@@ -57,7 +61,7 @@ npm run preview
 
 ## Acceptance checklist
 
-- [x] `npm test` passes (19 tests).
+- [x] `npm test` passes (23 tests).
 - [x] `npm run build` completes with strict TypeScript checks.
 - [x] HTTPS production exposes an install manifest, icons, and a standalone start URL.
 - [x] Both the root and GitHub Pages project path reload and play offline after caching; the real HTTPS site passes `npm run test:live`.

@@ -8,7 +8,7 @@ export default defineConfig({
   expect: { timeout: 10000 },
   reporter: 'list',
   use: {
-    baseURL: 'http://127.0.0.1:5173',
+    baseURL: 'http://127.0.0.1:5191',
     browserName: 'chromium',
     channel: process.env.CI ? undefined : 'chrome',
     headless: true,
@@ -19,9 +19,10 @@ export default defineConfig({
     { name: 'mobile', use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
   ],
   webServer: {
-    command: 'npm run dev -- --host 127.0.0.1',
-    url: 'http://127.0.0.1:5173',
-    reuseExistingServer: true,
+    command: 'npm run dev -- --host 127.0.0.1 --port 5191 --strictPort',
+    url: 'http://127.0.0.1:5191',
+    // Never silently test a different app already running on a dev port.
+    reuseExistingServer: false,
     timeout: 30000,
   },
 });

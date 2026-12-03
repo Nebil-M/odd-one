@@ -1,6 +1,6 @@
 const CACHE_PREFIX = 'odd-one-';
 const BASE_PATH = new URL(self.registration.scope).pathname;
-const CACHE_NAME = `${CACHE_PREFIX}v4-${BASE_PATH.replace(/[^a-z0-9]/gi, '_')}`;
+const CACHE_NAME = `${CACHE_PREFIX}v5-${BASE_PATH.replace(/[^a-z0-9]/gi, '_')}`;
 // These URLs are relative to this service worker's scope. The same file works
 // at a domain root or within a project path such as /odd-one/.
 const appPath = (path) => `${BASE_PATH}${path.replace(/^\/+/, '')}`;
@@ -30,7 +30,20 @@ async function cacheCurrentShell() {
     throw new Error('App shell is missing essential assets');
   }
 
-  await Promise.all([...new Set([...CORE_URLS.slice(1).map(appPath), ...assetUrls])].map(async (url) => {
+  // Fonts are referenced from the stylesheet, not the HTML, so read the CSS
+  // too. Only the Latin subsets are precached; other subsets load on demand.
+  const fontUrls = [];
+  await Promise.all(assetUrls.filter((url) => url.endsWith('.css')).map(async (url) => {
+    const response = await fetch(new Request(url, { cache: 'reload' }));
+    if (!response.ok) return;
+    const css = await response.text();
+    for (const match of css.matchAll(/url\(["']?([^"')]+-latin-[^"')]*\.woff2)["']?\)/g)) {
+      const path = new URL(match[1], new URL(url, self.location.origin)).pathname;
+      if (path.startsWith(appPath('/assets/'))) fontUrls.push(path);
+    }
+  }));
+
+  await Promise.all([...new Set([...CORE_URLS.slice(1).map(appPath), ...assetUrls, ...fontUrls])].map(async (url) => {
     const response = await fetch(new Request(url, { cache: 'reload' }));
     if (!response.ok) throw new Error(`Failed to precache ${url}`);
     await cache.put(url, response);
@@ -58,9 +71,10 @@ async function networkFirstNavigation(request) {
   const cache = await caches.open(CACHE_NAME);
 
   try {
-    const response = await fetch(request);
-    if (response.ok) await cache.put(request, response.clone());
-    return response;
+    // The shell and its compiled assets are installed atomically. Never replace
+    // a cached shell with newer HTML ahead of its JS/CSS: a network drop mid-
+    // release could otherwise leave the previous offline version unbootable.
+    return await fetch(request);
   } catch {
     return (await cache.match(request))
       || (await cache.match(appPath('/')))

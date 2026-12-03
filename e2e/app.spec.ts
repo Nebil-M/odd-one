@@ -36,7 +36,7 @@ test('focused seven-question game accepts real answers and persists results', as
     await page.getByRole('button', { name: round === 6 ? /See results/ : /Next question/ }).click();
   }
 
-  await expect(page.locator('.results-heading')).toContainText('You found');
+  await expect(page.locator('.results-heading h1')).toBeVisible();
   await expect(page.locator('.recap-row')).toHaveCount(7);
   await page.screenshot({ path: testInfo.outputPath('results.png'), fullPage: true });
   await page.getByRole('button', { name: /Back home/ }).click();
@@ -62,6 +62,26 @@ test('daily challenge locks after completion, even after reload', async ({ page 
   await expect(page.getByRole('button', { name: /Daily complete/ })).toBeDisabled();
   await page.reload();
   await expect(page.getByRole('button', { name: /Daily complete/ })).toBeDisabled();
+});
+
+test('completed round does not offer a broken Resume and distinguishes unshot arrows', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Freeplay' }).first().click();
+  // Make one actual miss, then skip the remaining six questions.
+  await page.locator('#odd-answer').fill('not-an-accepted-answer-ever-12345');
+  await page.getByRole('button', { name: /Lock in/ }).click();
+  await expect(page.locator('.feedback-result')).toContainText('Not in this set');
+  await page.getByRole('button', { name: /Next question/ }).click();
+  for (let round = 1; round < 7; round++) {
+    await page.getByRole('button', { name: /Skip this one/ }).click();
+    await expect(page.locator('.feedback-result')).toContainText('Skipped');
+    await page.getByRole('button', { name: round === 6 ? /See results/ : /Next question/ }).click();
+  }
+  await expect(page.getByRole('img', { name: 'Your round: 0 arrows on target, 1 missed, 6 not shot.' })).toBeVisible();
+  await page.getByRole('button', { name: /Back home/ }).click();
+  await expect(page.getByRole('button', { name: 'Resume' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Freeplay' }).first().click();
+  await expect(page.locator('.question-card')).toBeVisible();
 });
 
 test('unlisted answer yields clear feedback and examples', async ({ page }) => {
@@ -106,6 +126,7 @@ test('home resume remains usable on a narrow phone', async ({ page }) => {
 
 test('named focus mixes persist, can start a round, and can be removed', async ({ page }) => {
   await page.goto('/');
+  await page.getByText('Save this mix as a preset').click();
   await page.locator('#focus-preset-name').fill('Earth and labs');
   await page.getByRole('button', { name: 'Save focus' }).click();
   const saved = page.locator('.saved-focus-item').filter({ hasText: 'Earth and labs' });
@@ -125,6 +146,7 @@ test('long saved-focus names wrap inside the mobile notification', async ({ page
   await page.setViewportSize({ width: 320, height: 660 });
   await page.goto('/');
   const name = 'A'.repeat(40);
+  await page.getByText('Save this mix as a preset').click();
   await page.locator('#focus-preset-name').fill(name);
   await page.getByRole('button', { name: 'Save focus' }).click();
   await expect(page.locator('.toast')).toContainText(name);
