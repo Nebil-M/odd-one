@@ -619,7 +619,8 @@ function App() {
     .map((shot, index) => ({ shot, index }))
     .filter(({ shot }) => shot.ring > 0)
     .map(({ shot, index }) => ({ id: `end-${index}`, x: shot.x, y: shot.y, zone: shot.zone }));
-  const resultMisses = sessionShots.filter((shot) => shot.ring <= 0).length;
+  const resultMisses = sessionShots.filter((shot) => shot.ring === 0).length;
+  const resultUnshot = sessionShots.filter((shot) => shot.ring < 0).length;
   const previousBest = lastResult
     ? history
       .filter((entry) => entry.mode === lastResult.mode && entry.id !== lastResult.id)
@@ -647,7 +648,7 @@ function App() {
         </nav>
 
         <div className="topbar-actions">
-          {session && screen === 'home' && (
+          {session && !lastResult && screen === 'home' && (
             <button className="resume-chip" type="button" onClick={() => setScreen('play')}>
               <Play size={13} fill="currentColor" /> Resume
             </button>
@@ -1037,7 +1038,7 @@ function App() {
               <Target
                 className="results-target"
                 arrows={resultArrows}
-                title={`Your round: ${resultArrows.length} arrows shot${resultMisses ? `, ${resultMisses} not shot` : ''}.`}
+                title={`Your round: ${resultArrows.length} arrows on target${resultMisses ? `, ${resultMisses} missed` : ''}${resultUnshot ? `, ${resultUnshot} not shot` : ''}.`}
               />
               <div className="score-copy">
                 <strong className="score-total">{lastResult.score}<small> / {lastResult.total * 100}</small></strong>

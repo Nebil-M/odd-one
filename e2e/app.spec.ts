@@ -64,6 +64,26 @@ test('daily challenge locks after completion, even after reload', async ({ page 
   await expect(page.getByRole('button', { name: /Daily complete/ })).toBeDisabled();
 });
 
+test('completed round does not offer a broken Resume and distinguishes unshot arrows', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Freeplay' }).first().click();
+  // Make one actual miss, then skip the remaining six questions.
+  await page.locator('#odd-answer').fill('not-an-accepted-answer-ever-12345');
+  await page.getByRole('button', { name: /Lock in/ }).click();
+  await expect(page.locator('.feedback-result')).toContainText('Not in this set');
+  await page.getByRole('button', { name: /Next question/ }).click();
+  for (let round = 1; round < 7; round++) {
+    await page.getByRole('button', { name: /Skip this one/ }).click();
+    await expect(page.locator('.feedback-result')).toContainText('Skipped');
+    await page.getByRole('button', { name: round === 6 ? /See results/ : /Next question/ }).click();
+  }
+  await expect(page.getByRole('img', { name: 'Your round: 0 arrows on target, 1 missed, 6 not shot.' })).toBeVisible();
+  await page.getByRole('button', { name: /Back home/ }).click();
+  await expect(page.getByRole('button', { name: 'Resume' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Freeplay' }).first().click();
+  await expect(page.locator('.question-card')).toBeVisible();
+});
+
 test('unlisted answer yields clear feedback and examples', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Freeplay' }).first().click();

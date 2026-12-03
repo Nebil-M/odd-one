@@ -71,9 +71,10 @@ async function networkFirstNavigation(request) {
   const cache = await caches.open(CACHE_NAME);
 
   try {
-    const response = await fetch(request);
-    if (response.ok) await cache.put(request, response.clone());
-    return response;
+    // The shell and its compiled assets are installed atomically. Never replace
+    // a cached shell with newer HTML ahead of its JS/CSS: a network drop mid-
+    // release could otherwise leave the previous offline version unbootable.
+    return await fetch(request);
   } catch {
     return (await cache.match(request))
       || (await cache.match(appPath('/')))
